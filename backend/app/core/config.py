@@ -1,12 +1,30 @@
 """Application configuration and environment status helpers."""
 
+import os
+import tempfile
 from functools import lru_cache
 from pathlib import Path
 from typing import List
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
+
+
+def _default_storage_root() -> Path:
+    """Use writable /tmp storage on Vercel serverless functions, local repo dir otherwise."""
+    if os.environ.get("VERCEL"):
+        return Path(tempfile.gettempdir()) / "rescuenet-ai"
+    return BASE_DIR
+
+
+def _default_data_dir() -> Path:
+    return _default_storage_root() / "data"
+
+
+def _default_uploads_dir() -> Path:
+    return _default_storage_root() / "uploads"
 
 
 class Settings(BaseSettings):
@@ -36,12 +54,19 @@ class Settings(BaseSettings):
     max_image_size_mb: int = 10
     demo_commander_token: str = "rescuenet-demo-commander"
 
-    data_dir: Path = BASE_DIR / "data"
-    uploads_dir: Path = BASE_DIR / "uploads"
+    data_dir: Path = Field(default_factory=_default_data_dir)
+    uploads_dir: Path = Field(default_factory=_default_uploads_dir)
 
     @property
     def cors_origin_list(self) -> List[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        for env_key in ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL"):
+            host = os.environ.get(env_key, "").strip()
+            if host:
+                origin = host if host.startswith(("http://", "https://")) else f"https://{host}"
+                if origin not in origins:
+                    origins.append(origin)
+        return origins
 
     @property
     def is_gemini_configured(self) -> bool:

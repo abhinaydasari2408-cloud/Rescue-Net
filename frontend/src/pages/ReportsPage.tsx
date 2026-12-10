@@ -27,7 +27,7 @@ export const ReportsPage: React.FC<{ scenarioKey: string }> = ({ scenarioKey }) 
   }, [scenarioKey, startDate, endDate]);
 
   const handleExportCsv = () => {
-    window.open('/api/reports/export-csv', '_blank');
+    window.open(api.getExportCsvUrl(), '_blank');
   };
 
   return (

@@ -19,7 +19,7 @@ import type {
   WorkflowPlanResponse,
 } from '../types';
 
-const API_BASE = '/api';
+export const API_BASE = (import.meta.env.VITE_API_BASE || '/api').replace(/\/+$/, '');
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
@@ -260,5 +260,6 @@ export const api = {
     const qs = params.toString() ? `?${params.toString()}` : '';
     return request<ReportsSummary>(`/reports/summary${qs}`);
   },
+  getExportCsvUrl: () => `${API_BASE}/reports/export-csv`,
   getSettingsStatus: () => request<SystemSettingsStatus>('/settings/status'),
 };
